@@ -5,9 +5,22 @@ All notable changes to the LayerLens Python SDK (formerly the Stratix Python SDK
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-**Latest release:** 1.11.0 — 2026-08-10. 2.0.0, below, is not released yet.
+**Latest release:** 2.0.0 — 2026-11-22. 2.1.0, below, is not released yet.
 
-## [2.0.0] - Unreleased
+## [2.1.0] - Unreleased
+
+### Added
+
+- **One environment of several apps: `create(name, ["gmail", "google_calendar"], ...)` and a
+  repeated `env create --type`.** `create` took one type, so an agent that reads mail and books
+  meetings could not be tested against one company's inbox and calendar from the SDK or CLI.
+  A list of types builds every app from the one company in the description, as one composite
+  whose tools carry each app's alias; `if_not_exists` reuses it for the same types in any
+  order. A list of one type is sent as that type. An empty list or a type named twice is
+  refused before sending. Needs an API that takes `types` (layerlens-app#3151); an older one
+  refuses it with a 400.
+
+## [2.0.0] - 2026-11-22
 
 The first release as LayerLens: the `Stratix` and `Atlas` names keep working, with a warning (see
 Deprecated). It adds environments (`client.environments`, `layerlens env`), trace tags and
@@ -1242,7 +1255,7 @@ The instrumentation release: `layerlens.instrument` captures agent traces from t
 - `evaluations`, `results`, `models`, and `benchmarks` resources
 - Typed exception hierarchy for API errors
 
-[Unreleased]: https://github.com/LayerLens/layerlens-python/compare/v2.0.0...HEAD
+[2.1.0]: https://github.com/LayerLens/layerlens-python/compare/v2.0.0...HEAD
 [2.0.0]: https://github.com/LayerLens/layerlens-python/compare/v1.11.0...v2.0.0
 [1.9.0]: https://github.com/LayerLens/layerlens-python/compare/v1.8.0...v1.9.0
 [1.8.0]: https://github.com/LayerLens/layerlens-python/compare/v1.7.0...v1.8.0
