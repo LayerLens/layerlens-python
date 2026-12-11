@@ -13,6 +13,7 @@ from ._shared import (
     ENVIRONMENT_PAGE_SIZE,
     ModelT,
     TaskInput,
+    WorldTypes,
     ResendPolicy,
     IdempotencyKey,
     still,
@@ -135,7 +136,7 @@ class Environments(SyncAPIResource):
     def create(
         self,
         name: str,
-        type: str,
+        type: WorldTypes,
         *,
         description: str,
         if_not_exists: bool = False,
@@ -145,13 +146,15 @@ class Environments(SyncAPIResource):
 
         An agent reads the company the description is about and builds that company's
         ``type`` app (a type whose ``WorldType.built_by_agent`` is true; any other is refused
-        with :class:`BadRequestError`). The environment is a composite of that one app: its
-        ``type`` is ``"composite"`` and its tools are named ``<alias>__<tool>``. An API key works
-        with the composite only: its environment list leaves the app out, and the agent and
-        Automation routes refuse the app with a 409 naming its composite.
+        with :class:`BadRequestError`). Pass a list of types, such as
+        ``["gmail", "google_calendar"]``, to build several apps about the one company, each
+        named once. The environment is a composite of its apps: its ``type`` is ``"composite"``
+        and its tools are named ``<alias>__<tool>``. An API key works with the composite only:
+        its environment list leaves the apps out, and the agent and Automation routes refuse an
+        app with a 409 naming its composite.
 
-        With ``if_not_exists``, an environment of this name created from the same type and
-        description is returned with ``reused=True``. Raises :class:`EnvironmentConflictError`
+        With ``if_not_exists``, an environment of this name created from the same types, in any
+        order, and description is returned with ``reused=True``. Raises :class:`EnvironmentConflictError`
         when the name is taken by one this call cannot reuse: its ``differences`` names the
         inputs that differ; when it is empty, the message says why, such as a last build that
         failed. A failed build is never started again: delete the environment and create it
@@ -418,7 +421,7 @@ class AsyncEnvironments(AsyncAPIResource):
     async def create(
         self,
         name: str,
-        type: str,
+        type: WorldTypes,
         *,
         description: str,
         if_not_exists: bool = False,

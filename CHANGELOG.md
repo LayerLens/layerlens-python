@@ -22,6 +22,14 @@ eval --wait` exit `12` when an evaluation does not succeed; and, a security fix,
 
 ### Added
 
+- **One environment of several apps: `create(name, ["gmail", "google_calendar"], ...)` and a
+  repeated `env create --type`.** `create` took one type, so an agent that reads mail and books
+  meetings could not be tested against one company's inbox and calendar from the SDK or CLI.
+  A list of types builds every app from the one company in the description, as one composite
+  whose tools carry each app's alias; `if_not_exists` reuses it for the same types in any
+  order. A list of one type is sent as that type. An empty list or a type named twice is
+  refused before sending. Needs an API that takes `types` (layerlens-app#3151); an older one
+  refuses it with a 400.
 - **A job can wait for every trace it recorded: `flush(timeout)` and `LAYERLENS_EXIT_TIMEOUT`.**
   At exit the SDK waited at most 5 seconds for queued uploads, at a second or two each, so a
   CI job that asked 10 questions stored 6 traces and one that recorded 20 in a burst stored 2.

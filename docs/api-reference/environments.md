@@ -39,15 +39,30 @@ description is about, then builds that company's app of the type you name (`zend
 as when you create the environment in the app. There are no settings and no seed: the
 description is the only input.
 
-Every environment `create` makes is a **composite** of that one app:
+Pass a list to build several apps of the same company in one environment, each type named
+once, up to 20:
+
+```python
+env = client.environments.create(
+    "exec-assistant",
+    ["gmail", "google_calendar"],
+    description="A 30-person law firm; the managing partner's inbox and calendar.",
+    if_not_exists=True,
+)
+```
+
+The agent reads one company out of the description and builds every app from it, so the same
+people, customers and dates appear in each. A list of one type is the same as that type alone.
+
+Every environment `create` makes is a **composite** of the apps you name:
 
 - `type` is `composite`, and its tools are named `<alias>__<tool>`, where the alias is the
   type with `_` written `-`: `zendesk__ZENDESK_LIST_ZENDESK_TICKETS`, `google-calendar__list_events`. A call
   that names a tool without its alias is refused as an unknown tool, and so is a task whose
   grader names one: write `actions` calls, `ordered` steps and a `state` grader's tool with
   the alias, as `tools()` lists them.
-- The app itself is stored as a second environment, named `<name> — <Title>`
-  (`support-desk — Zendesk`), that an API key never sees or uses: `list()` leaves it out, and
+- Each app is stored as an environment of its own, named `<name> — <Title>`
+  (`support-desk — Zendesk`, `exec-assistant — Gmail`), that an API key never sees or uses: `list()` leaves it out, and
   the agent and Automation routes that start, drive or change it refuse it with a 409 that
   names its composite (reads of its task sets and runs still answer). Connect to the composite. The app's name has to fit in 120 characters too, so the name can be up to
   117 characters less the type's title.
@@ -55,13 +70,14 @@ Every environment `create` makes is a **composite** of that one app:
   as every listed type is today; the API refuses any other with `BadRequestError` (400).
 
 With `if_not_exists=True`, `create` returns an environment of that name created from the
-same type and description (`env.reused` is `True`). If the existing one differs, it raises
+same types, in any order, and description (`env.reused` is `True`); one created in the app
+from the same apps counts too. If the existing one differs, it raises
 `EnvironmentConflictError`, whose `differences` names the inputs that differ (never their
 values).
 
 A failed build is never started again by `create`: with `if_not_exists=True` it raises
 `EnvironmentConflictError`, with empty `differences` and the API's sentence as its message.
-For an environment created here, a composite of one app, it reads `"support-desk" needs a new
+For an environment created here, a composite, it reads `"support-desk" needs a new
 build, and its apps are built together as a setup this request cannot build again: rebuild it
 from Change environment in the app, or remove it and create it again`; for one that cannot be
 built again at all, `"support-desk" needs a new build, and it cannot be built again: <reason>;
@@ -146,7 +162,7 @@ wait past `timeout_seconds`.
 
 | Method | |
 | --- | --- |
-| `create(name, type, *, description, if_not_exists=False)` | Create and start the build. Returns `CreatedEnvironment` (`id`, `environment`, `job`, `reused`) |
+| `create(name, type, *, description, if_not_exists=False)` | Create and start the build; `type` is one type or a list of them. Returns `CreatedEnvironment` (`id`, `environment`, `job`, `reused`) |
 | `get(environment)` | One `Environment` |
 | `list(*, name=None, search=None, hide_members=False)` | The project's environments. `hide_members` is kept for compatibility: an API key's list already leaves out a composite's apps, so it changes nothing |
 | `resolve(environment)` | The id of an environment given by id or name |

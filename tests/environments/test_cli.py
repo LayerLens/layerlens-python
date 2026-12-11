@@ -347,6 +347,28 @@ class TestCreate:
         )
         assert result.exit_code == 1 and "remove it and create it again" in result.stderr
 
+    def test_a_repeated_type_builds_several_apps(self, runner: CliRunner, api: FakeAPI) -> None:
+        created = {"environment": {"id": ENV_ID, "name": "office", "type": "composite", "current_version": 0},
+                   "job": {"id": "j1", "status": "pending"}}  # fmt: skip
+        api.on("POST", "/worlds", ok(created, 201))
+        result = invoke(
+            runner, "env", "create", "--type", "gmail", "--type", "google_calendar", "--name", "office",
+            "--description", "A law office",
+        )  # fmt: skip
+        assert result.exit_code == 0, result.stderr
+        assert body_of(api.requests[0]) == {
+            "name": "office",
+            "types": ["gmail", "google_calendar"],
+            "description": "A law office",
+        }
+
+    def test_a_type_given_twice_is_a_usage_error(self, runner: CliRunner, api: FakeAPI) -> None:
+        result = invoke(
+            runner, "env", "create", "--type", "gmail", "--type", "gmail", "--name", "d", "--description", "A desk"
+        )
+        assert result.exit_code == 2 and "each app once" in result.stderr
+        assert api.requests == []
+
     def test_no_description_is_a_usage_error(self, runner: CliRunner, api: FakeAPI) -> None:
         result = invoke(runner, "env", "create", "--type", "zendesk", "--name", "d")
         assert result.exit_code == 2 and "--description" in result.stderr

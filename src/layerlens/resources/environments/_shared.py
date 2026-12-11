@@ -191,12 +191,29 @@ def environment_conflict(err: ConflictError) -> EnvironmentConflictError:
     )
 
 
-def create_body(*, name: str, type: str, description: str, if_not_exists: bool) -> Dict[str, Any]:
+WorldTypes = Union[str, Sequence[str]]
+
+
+def create_body(*, name: str, type: WorldTypes, description: str, if_not_exists: bool) -> Dict[str, Any]:
     """A create's body. An agent builds every world from its description alone, so a create
-    sends no settings and no seed: the API would take them and use neither."""
+    sends no settings and no seed: the API would take them and use neither. Several types go
+    as ``types``; one, in a list or not, goes as ``type``, which every API version takes."""
     if not description or not description.strip():
         raise InvalidArgument("description: describe the environment in words; every environment starts from one")
-    body: Dict[str, Any] = {"name": name, "type": type, "description": description}
+    body: Dict[str, Any] = {"name": name}
+    if isinstance(type, str):
+        body["type"] = type
+    else:
+        types = list(type)
+        if not types:
+            raise InvalidArgument("type: name at least one app to build")
+        if len(set(types)) != len(types):
+            raise InvalidArgument("type: name each app once; an environment holds one app of each type")
+        if len(types) == 1:
+            body["type"] = types[0]
+        else:
+            body["types"] = types
+    body["description"] = description
     if if_not_exists:
         body["if_not_exists"] = True
     return body

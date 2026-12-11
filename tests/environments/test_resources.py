@@ -155,6 +155,28 @@ class TestCreate:
         }
         assert request.headers["idempotency-key"].startswith("layerlens-sdk-")
 
+    def test_several_types_build_one_environment_of_several_apps(self, client, api: FakeAPI) -> None:
+        api.on("POST", "/worlds", ok(CREATED, 201))
+        client.environments.create("office", ["gmail", "google_calendar"], description="A law office")
+        assert body_of(api.requests[0]) == {
+            "name": "office",
+            "types": ["gmail", "google_calendar"],
+            "description": "A law office",
+        }
+
+    def test_a_list_of_one_type_is_sent_as_that_type(self, client, api: FakeAPI) -> None:
+        api.on("POST", "/worlds", ok(CREATED, 201))
+        client.environments.create("support-desk", ["zendesk"], description="A desk")
+        assert body_of(api.requests[0]) == {"name": "support-desk", "type": "zendesk", "description": "A desk"}
+
+    @pytest.mark.parametrize(("types", "refusal"), [([], "at least one app"), (["gmail", "gmail"], "each app once")])
+    def test_an_empty_or_repeated_list_is_refused_before_sending(
+        self, client, api: FakeAPI, types: list, refusal: str
+    ) -> None:
+        with pytest.raises(InvalidArgument, match=refusal):
+            client.environments.create("office", types, description="A law office")
+        assert api.requests == []
+
     @pytest.mark.parametrize("setting", [{"config": {"n_tickets": 40}}, {"seed": 2}])
     def test_takes_no_settings_and_no_seed(self, client, api: FakeAPI, setting: dict) -> None:
         # The API takes them and uses neither (layerlens-app#2881): a create cannot send them.
