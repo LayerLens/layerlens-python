@@ -121,12 +121,19 @@ def get(ctx: click.Context, environment: str) -> None:
 
 
 @click.command("create", cls=LayerLensCommand)
-@click.option("--type", "world_type", required=True, help="A world type from `layerlens env world-types`.")
+@click.option(
+    "--type",
+    "world_types",
+    required=True,
+    multiple=True,
+    help="A world type from `layerlens env world-types`. Repeat it to build several apps about the one "
+    "company: --type gmail --type google_calendar.",
+)
 @click.option(
     "--name",
     required=True,
-    help='Unique in the organization. With " — " and the type\'s title after it, it also names the app '
-    "inside the environment, and that name must fit in 120 characters too.",
+    help='Unique in the organization. With " — " and a type\'s title after it, it also names each app '
+    "inside the environment, and those names must fit in 120 characters too.",
 )
 @click.option(
     "--description",
@@ -143,7 +150,7 @@ def get(ctx: click.Context, environment: str) -> None:
     "--if-not-exists",
     is_flag=True,
     default=False,
-    help="Reuse an environment of this name created from the same type and description; fail if it differs "
+    help="Reuse an environment of this name created from the same types and description; fail if it differs "
     "or its build failed.",
 )
 @click.option("--wait", "wait", is_flag=True, default=False, help="Block until the build finishes.")
@@ -151,7 +158,7 @@ def get(ctx: click.Context, environment: str) -> None:
 @env_errors
 def create(
     ctx: click.Context,
-    world_type: str,
+    world_types: Tuple[str, ...],
     name: str,
     description: Optional[str],
     description_file: Optional[str],
@@ -161,13 +168,14 @@ def create(
 ) -> None:
     """Create an environment and start building it from a description. Prints its id.
 
-    An agent reads the company the description is about and builds that company's app. A failed
-    build is never started again: delete the environment and create it again.
+    An agent reads the company the description is about and builds that company's apps, one of
+    each --type. A failed build is never started again: delete the environment and create it again.
 
     \b
     Examples:
       layerlens env create --type zendesk --name support-desk --description-file ci/environment.md --if-not-exists --wait
       layerlens env create --type zendesk --name support-desk --description "An outdoor-gear retailer's support desk"
+      layerlens env create --type gmail --type google_calendar --name exec-assistant --description-file ci/office.md
     """
     if description is not None and description_file is not None:
         raise click.UsageError("pass --description or --description-file, not both")
@@ -177,7 +185,7 @@ def create(
     if description is None:
         raise click.UsageError("pass --description or --description-file: every environment starts from a description")
     envs = env_client(ctx).environments
-    created = envs.create(name, world_type, description=description, if_not_exists=if_not_exists)
+    created = envs.create(name, list(world_types), description=description, if_not_exists=if_not_exists)
     verb = "Reusing" if created.reused else "Created"
     building = created.job is not None and created.job.status not in JOB_TERMINAL_STATUSES
     progress(f"{verb} {created.name} ({created.id})" + (", building" if building else ""))
