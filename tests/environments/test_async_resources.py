@@ -200,6 +200,17 @@ def test_an_async_create_conflict_names_the_differences(async_client, api: FakeA
     }
 
 
+def test_an_async_create_of_several_apps_sends_their_types(async_client, api: FakeAPI) -> None:
+    created = {"environment": {"id": ENV_ID, "name": "office", "type": "composite", "current_version": 0}}
+    api.on("POST", "/worlds", ok(created, 201))
+    asyncio.run(async_client.environments.create("office", ["gmail", "google_calendar"], description="A law office"))
+    assert body_of(api.requests[0]) == {
+        "name": "office",
+        "types": ["gmail", "google_calendar"],
+        "description": "A law office",
+    }
+
+
 def test_async_name_lookup(async_client, api: FakeAPI) -> None:
     api.on("GET", "", ok({"environments": [environment()], "count": 1, "total_count": 1}))
     api.on("GET", f"/{ENV_ID}/tools", ok({"tools": [{"name": "get_ticket", "input_schema": {}}], "count": 1}))

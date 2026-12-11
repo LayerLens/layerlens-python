@@ -2,7 +2,7 @@
 
 API main (LAY-4519) leaves a composite's apps out of an API key's environment list and refuses
 them on every agent and Automation route with a 409 naming the composite; every ``env create``
-makes a one-app composite. ``env list --hide-members`` and ``list(hide_members=True)`` stay, so
+makes a composite of the apps it names. ``env list --hide-members`` and ``list(hide_members=True)`` stay, so
 callers don't break, and say they change nothing.
 """
 
@@ -27,4 +27,4 @@ def test_the_docstrings_say_the_same() -> None:
         assert "changes nothing" in doc, method
     created = " ".join((Environments.create.__doc__ or "").split())
     assert "member environment" not in created
-    assert "refuse the app with a 409 naming its composite" in created
+    assert "refuse an app with a 409 naming its composite" in created

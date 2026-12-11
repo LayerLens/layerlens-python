@@ -61,9 +61,9 @@ gate exits `1` then.
 
 | Option | |
 | --- | --- |
-| `--type TYPE`, `--name NAME` | Required |
+| `--type TYPE`, `--name NAME` | Required. Repeat `--type` to build several apps in one environment (`--type gmail --type google_calendar`), each type once |
 | `--description TEXT`, `--description-file PATH` | Required, one of them. The company the environment is about, in plain words |
-| `--if-not-exists` | Reuse an environment of this name created from the same type and description; fail, naming the differences, if it differs, and fail if its build failed |
+| `--if-not-exists` | Reuse an environment of this name created from the same types (in any order) and description; fail, naming the differences, if it differs, and fail if its build failed |
 | `--wait`, `--timeout DURATION` | Block until the build finishes (default `30m`) |
 
 With `--format json`, `env create` prints `environment`, `job` and `reused`. Without
@@ -75,10 +75,18 @@ Step names in `env status` are informational and can change; scripts should read
 from `layerlens --format json env status ENV`.
 
 An agent reads the company the description is about and builds that company's app of
-`--type`; the description is the only input. Every `env create` makes a composite of that one
-app: its type is `composite`, and its tools are named `<alias>__<tool>` (the type, with `_`
-written `-`: `zendesk__ZENDESK_LIST_ZENDESK_TICKETS`). The app itself is stored as a second
-environment, `<name> — <Title>` (`support-desk — Zendesk`), that an API key never sees or
+`--type`; the description is the only input. With several `--type`s it builds every app from
+that one company, so the same people and dates appear in each:
+
+```bash
+layerlens env create --type gmail --type google_calendar --name exec-assistant \
+  --description-file ci/office.md --if-not-exists --wait
+```
+
+Every `env create` makes a composite of the apps it names: its type is `composite`, and its
+tools are named `<alias>__<tool>` (the type, with `_` written `-`:
+`zendesk__ZENDESK_LIST_ZENDESK_TICKETS`, `google-calendar__list_events`). Each app is stored as
+an environment of its own, `<name> — <Title>` (`support-desk — Zendesk`), that an API key never sees or
 uses: `env list` leaves it out, an `env` command given its name finds no such environment,
 and a command that starts, drives or changes it by its id is refused with a 409 that names its
 composite (reads of its task sets and runs still answer). Use the composite. A
@@ -86,7 +94,7 @@ tasks file whose `actions`, `ordered` or `state` grader names a tool must name i
 `env tools` lists it. See [Create and wait](../api-reference/environments.md#create-and-wait).
 
 A failed build is never started again by `create`: `env create --if-not-exists` then exits `1`
-with the API's sentence. For an environment created here, a composite of one app, it reads:
+with the API's sentence. For an environment created here, a composite, it reads:
 
 ```
 "support-desk" needs a new build, and its apps are built together as a setup this request cannot build again: rebuild it from Change environment in the app, or remove it and create it again
