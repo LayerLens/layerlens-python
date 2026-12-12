@@ -145,7 +145,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: uv-lock-latest
 
@@ -216,7 +216,7 @@ jobs:
         # One directory per row under results/. A failed download leaves results/
         # empty, so every expected row reports as red below.
         continue-on-error: true
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           pattern: drift-result-*
           path: results
